@@ -1,38 +1,33 @@
 workflows:
-  android-release:
-    name: Aegis Hex Android Build
-    max_build_duration: 30
-    instance_type: linux_x2
-    scripts:
-      - name: Install & Build Web
-        script: |
-          npm ci
-          npm run build
-          npx cap sync android
-      - name: Build Android AAB & APK
-        script: |
-          cd android
-          ./gradlew bundleRelease assembleRelease
-    artifacts:
-      - android/app/build/outputs/**/*.aab
-      - android/app/build/outputs/**/*.apk
-
   ios-release:
-    name: Aegis Hex iOS Build
-    max_build_duration: 45
+    name: AegisHex iOS Release
+    max_build_duration: 60
     instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: habit_quest
     environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.yddigital.aegishex
+      node: 22
       xcode: latest
-      cocoapods: default
     scripts:
-      - name: Install & Build Web
+      - name: Install dependencies and build web
         script: |
           npm ci
           npm run build
           npx cap sync ios
+      - name: Set up code signing settings on Xcode project
+        script: xcode-project use-profiles
       - name: Build iOS IPA
         script: |
-          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -archivePath build/App.xcarchive archive
-          xcodebuild -exportArchive -archivePath build/App.xcarchive -exportPath build/ipa -exportOptionsPlist ios/App/exportOptions.plist
+          xcode-project build-ipa \
+            --project "ios/App/App.xcodeproj" \
+            --scheme "App"
     artifacts:
-      - build/ipa/*.ipa
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
