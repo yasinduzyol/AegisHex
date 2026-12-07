@@ -9,7 +9,7 @@ workflows:
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.yddigital.aegishex
-      node: 22
+      node: latest
       xcode: latest
     scripts:
       - name: Install dependencies and build web
